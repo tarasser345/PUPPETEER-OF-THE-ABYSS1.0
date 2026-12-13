@@ -146,12 +146,6 @@ rect(d,(560,582,1279,720),'#201d28','#161420',3)
 for x in range(550,1400,95):d.line((x,585,x-75,720),fill='#3f3743',width=3)
 for y in (602,640,690):d.line((560,y,1280,y),fill='#3f3743',width=2)
 grain(im,17,4).save(out/'menu.png')
-def sprite():
- return Image.new('RGBA',(384,512),(0,0,0,0))
-def limb(d,a,b,c,color,width=34):
- d.line([a,b,c],fill=ink,width=width+8,joint='curve')
- d.line([a,b,c],fill=color,width=width,joint='curve')
- for x,y in (a,b):oval(d,(x-width*.36,y-width*.36,x+width*.36,y+width*.36),color,ink,3)
 def head(d,x,y,w,h,color=ivory,eyes='#e6c25d',crack=False):
  oval(d,(x-w/2,y-h/2,x+w/2,y+h/2),color,ink,8)
  oval(d,(x-w*.34,y-h*.13,x-w*.08,y+h*.13),ink,ink,1)
@@ -159,102 +153,8 @@ def head(d,x,y,w,h,color=ivory,eyes='#e6c25d',crack=False):
  for xx in (x-w*.21,x+w*.21):oval(d,(xx-6,y-7,xx+6,y+7),eyes,eyes,1)
  d.arc((x-w*.18,y+h*.13,x+w*.18,y+h*.32),15,165,fill='#4e3c3c',width=3)
  if crack:d.line([(x+5,y-h*.48),(x+16,y-h*.18),(x+1,y+4),(x+23,y+h*.2),(x+18,y+h*.42)],fill='#f3bc4b',width=5)
-def hat(d,x,y,w,color):
- rect(d,(x-w*.25,y-57,x+w*.25,y+6),color,ink,6)
- d.line((x-w*.24,y-5,x+w*.24,y-5),fill=gold,width=7)
- oval(d,(x-w*.43,y-6,x+w*.43,y+15),color,ink,5)
-def hero(frame):
- im=sprite();d=ImageDraw.Draw(im); x=185;y=120
- stride=[0,28,43,10,0,30][frame]
- poly(d,[(157,212),(91,385),(136,458),(267,469),(302,377),(234,201)],'#20202a',ink,8)
- limb(d,(170,335),(143-stride,405),(139-stride,477),'#362c36',27)
- limb(d,(212,335),(231+stride,410),(232+stride,477),'#362c36',27)
- oval(d,(105-stride,466,162-stride,497),'#15131b',ink,5);oval(d,(203+stride,466,264+stride,497),'#15131b',ink,5)
- poly(d,[(142,204),(229,204),(265,345),(214,393),(163,370),(117,331)],'#262633',ink,8)
- poly(d,[(161,209),(192,248),(220,209),(209,323),(180,323)],'#8f6e55',ink,3)
- poly(d,[(136,195),(192,235),(245,195),(264,259),(208,335),(126,272)],'#17161e',ink,6)
- d.line([(135,207),(192,235),(246,207)],fill=gold,width=5)
- head(d,x,y,143,170,'#e8e2d2','#ffd151',True)
- d.arc((124,49,248,195),95,265,fill='#b8ac9a',width=4)
- arm=(295,242) if frame==3 else (269,145) if frame==4 else (263,320)
- limb(d,(213,242),(250,267),arm,'#292631',26);oval(d,(arm[0]-13,arm[1]-13,arm[0]+13,arm[1]+13),ivory,ink,3)
- if frame==3:
-  d.line((arm[0],arm[1],382,211),fill='#f7df97',width=9);d.line((arm[0]-11,arm[1]-20,arm[0]+8,arm[1]+21),fill=gold,width=8)
- elif frame==4:oval(d,(arm[0]-10,arm[1]-10,arm[0]+10,arm[1]+10),'#ffc63d',gold,2)
- else:d.line((arm[0],arm[1],331,429),fill='#d5cbb0',width=6)
- limb(d,(150,240),(116,277),(103,320),'#1e1b25',31);rect(d,(91,309,112,370),'#423b42',ink,4)
- return im
-for f in range(6):hero(f).save(out/f'hero{f}.png')
-def foe(kind,frame,boss=False):
- im=sprite();d=ImageDraw.Draw(im)
- colors=['#6d4c59','#3f425b','#a66065','#302630','#9a674e','#8ba5b7','#938995','#302435','#4b3d4c']
- col=colors[kind%9]; eye='#d84343' if boss else '#c9a45b'
- if boss and kind in (3,4):
-  for i in range(4):
-   yy=240+i*30
-   for sign in (-1,1):
-    limb(d,(192,yy),(192+sign*(92+frame*5),yy-56+i*5),(192+sign*(157-i*4),440+i%2*20),col,20)
-  oval(d,(95,220,288,455),col,ink,8)
-  for i in range(5):d.arc((115+i*9,250+i*14,270-i*7,420-i*5),160,330,fill='#79636a',width=3)
-  head(d,192,173,120,105,'#3b333c',eye)
-  if kind==4:
-   hat(d,192,100,140,ink)
-   for xx in (165,220):oval(d,(xx-23,151,xx+23,198),ink,gold,4)
-  else:
-   for xx in range(140,250,25):oval(d,(xx,155,xx+12,170),eye,ink,2)
-  return im
- clown=boss and kind==2
- giant=boss and kind in (1,6,7)
- ballerina=boss and kind==5 or not boss and kind==6
- bodywidth=130 if clown else 64 if ballerina else 90
- center=192
- for sign in (-1,1):
-  xx=center+sign*bodywidth*.35
-  limb(d,(xx,337),(xx+sign*(30+frame*8),410),(xx+sign*44,478),col,30 if clown else 20)
-  oval(d,(xx+sign*44-31,464,xx+sign*44+31,502),'#312a32',ink,5)
- if clown:oval(d,(45,210,339,438),col,ink,8)
- else:poly(d,[(center-bodywidth,208),(center+bodywidth,208),(center+bodywidth+10,365),(center,410),(center-bodywidth-10,365)],col,ink,8)
- if ballerina:
-  poly(d,[(191,277),(112,387),(41,369),(102,301),(190,259),(282,301),(343,369),(272,387)],'#bdd1dc',ink,5)
-  for x in range(92,300,39):d.line((191,277,x,365),fill='#e0e5da',width=4)
- else:
-  poly(d,[(150,211),(191,273),(229,211),(210,330),(175,330)],'#dac9ae',ink,4)
-  poly(d,[(183,236),(199,236),(208,307),(191,330),(174,307)],'#4a2939',ink,3)
- for i in range(3):oval(d,(188,337+i*17,197,346+i*17),gold,ink,2)
- for sign in (-1,1):
-  xx=center+sign*bodywidth*.72
-  bend=(xx+sign*(60 if giant else 40),245 if frame==1 else 320)
-  end=(center+sign*(160 if giant else 137),180 if frame==1 else 378 if frame==0 else 285)
-  limb(d,(xx,235),bend,end,col,38 if clown else 29)
-  oval(d,(end[0]-24,end[1]-22,end[0]+24,end[1]+22),ivory if kind!=7 else '#2e2630',ink,5)
-  if giant:
-   for j in range(4):d.line((end[0]-20+j*12,end[1],end[0]-36+j*13,end[1]+55),fill=ivory if kind==6 else '#45353a',width=8)
- if clown:
-  for sign in (-1,1):
-   for i in range(5):oval(d,(192+sign*72-27,65+i*19,192+sign*72+27,119+i*19),['#b66861','#c7a768','#6f8980'][i%3],ink,3)
- facecol='#272331' if boss and kind in (1,7) else '#e3d6c0'
- head(d,192,129,129 if clown else 109,144,facecol,eye if kind!=7 else '#ffe168',kind==7)
- if clown:oval(d,(174,126,210,162),'#bf333d',ink,4);d.arc((145,139,239,206),5,175,fill='#a83549',width=8)
- if boss and kind==0:
-  poly(d,[(145,86),(139,59),(164,42),(220,53),(246,85),(218,74),(202,92)],'#cbb591',ink,4)
-  for xx in (154,231):d.line((xx,0,xx,212),fill='#a89372',width=3)
- elif ballerina:
-  oval(d,(144,52,240,85),'#79564d',ink,3)
-  poly(d,[(154,82),(154,55),(179,72),(192,40),(207,72),(232,55),(232,82)],gold,ink,4)
- else:hat(d,192,60,160 if giant else 115,col)
- if boss and kind==1:oval(d,(200,111,242,151),None,gold,5);d.line((240,151,245,225),fill=gold,width=3)
- if boss and kind==6:
-  for y in (267,288,311,335):d.line((139,y,243,y),fill=ivory,width=8)
-  rect(d,(180,303,207,333),gold,ink,3);oval(d,(185,292,204,311),None,gold,4)
- if boss and kind==7:
-  poly(d,[(115,209),(63,455),(321,455),(267,209),(225,271),(159,271)],'#19151f',ink,7)
-  d.arc((163,130,222,177),0,180,fill='#ffcc43',width=7)
- return im
-for i in range(8):
- for f in range(3):foe(i,f,True).save(out/f'boss{i}_{f}.png')
-for i in range(9):
- for f in range(3):foe(i,f).save(out/f'enemy{i}_{f}.png')
-im=Image.new('RGBA',(160,190));d=ImageDraw.Draw(im);head(d,80,94,135,165,ivory,'#ffd151',True);im.save(out/'mask.png')
+from character_art import generate
+generate()
 im=Image.new('RGBA',(240,420));d=ImageDraw.Draw(im);d.rounded_rectangle((12,8,228,413),radius=34,fill='#422d38',outline=gold,width=8);rect(d,(28,62,212,295),'#201c28',gold,5);head(d,120,145,83,101,ivory);oval(d,(79,207,161,289),'#8bafa9',gold,5);oval(d,(103,219,131,245),'#eff1c4',None,1);rect(d,(28,318,212,396),'#745440',gold,5);oval(d,(101,342,139,380),gold,ink,3);im.save(out/'oracle.png')
 im=Image.new('RGBA',(240,390));d=ImageDraw.Draw(im);d.rounded_rectangle((8,5,232,385),radius=89,fill='#29212d',outline=gold,width=9);d.rounded_rectangle((25,22,215,379),radius=68,fill='#4d303b',outline='#ae8148',width=5);d.line((120,31,120,375),fill=gold,width=3);oval(d,(99,192,116,213),gold,ink,3);oval(d,(125,192,142,213),gold,ink,3);im.save(out/'door.png')
 im=Image.new('RGBA',(200,300));d=ImageDraw.Draw(im);poly(d,[(40,284),(160,284),(142,255),(131,163),(69,163),(58,255)],'#675344',gold,5);oval(d,(38,37,162,171),'#29232c',gold,5);poly(d,[(100,54),(144,104),(100,155),(56,104)],'#b68c4d',ink,3);im.save(out/'monument.png')

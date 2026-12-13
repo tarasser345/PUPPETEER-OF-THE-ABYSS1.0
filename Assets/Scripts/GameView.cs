@@ -212,7 +212,20 @@ namespace Abyss
             if(!e.Alive)c=new Color(.55f,.50f,.52f,.65f);
             float sway=e.state==EnemyState.Chase?Mathf.Sin(time*12+e.x)*3:Mathf.Sin(time*3+e.x)*2;
             float h=e.height+16,w=e.width*1.65f;
-            Picture(key,X(e.x)-w*.5f,e.y-h+sway,w,h,c,e.face>0);
+            float feetY = e.boss == 7 ? 570 : e.y;
+            Picture(key,X(e.x)-w*.5f,feetY-h+sway,w,h,c,e.face>0);
+            if (e.boss == 7)
+            {
+                Box(X(688),330,490,24,new Color(.22f,.13f,.13f));
+                Box(X(688),330,490,3,gold);
+                Box(X(699),354,468,216,new Color(.20f,.065f,.10f));
+                Box(X(711),362,444,2,gold*.72f);
+                for (int fold=0;fold<7;fold++)
+                {
+                    float seam=X(718+fold*65);
+                    Line(seam,365,seam+10,566,3,new Color(.32f,.11f,.15f));
+                }
+            }
             if(e.boss<0 && e.hp<e.maxHp) { Box(X(e.x)-28,e.y-e.height-12,56,4,ink); Box(X(e.x)-28,e.y-e.height-12,56*e.hp/e.maxHp,4,red); }
         }
         void DrawWarning(Enemy e)
