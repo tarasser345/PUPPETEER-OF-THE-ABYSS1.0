@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff66ba413b1ecc9c250192702fae3024, type: 3}
+  m_Name: Balance
+  m_EditorClassIdentifier:
+  health: 5
+  ammo: 3
+  heals: 3
+  damage: 10
+  strongHealth: 70
+  weakHealth: 30
+  speed: 285
+  gravity: 1560
+  jump: 660
+  stamina: 100
+  dashCost: 30
+  dashDuration: 0.23
+  dashSpeed: 850
+  staminaRegen: 35
+  shootCast: 0.38
+  healCast: 0.8
+  meleeCooldown: 0.31
+  comboWindow: 0.75
+  iFrames: 0.7
+  wallLimit: 2
+  bossStagger: 75
+  bossHealth: 910000002c010000540100001301000072010000a4010000c201000030020000
+  upgradePrices: 2d000000370000003c000000410000004b00000037000000370000005a000000
