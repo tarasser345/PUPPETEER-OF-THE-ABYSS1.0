@@ -7,7 +7,7 @@ namespace Abyss
     public sealed partial class Game
     {
         readonly Dictionary<string, Texture2D> art = new Dictionary<string, Texture2D>();
-        GUIStyle titleStyle, smallStyle, bodyStyle, centerStyle, buttonStyle, bigStyle;
+        GUIStyle titleStyle, smallStyle, bodyStyle, centerStyle, buttonStyle, areaStyle, captionStyle, menuStyle, bossStyle;
         Color ink = new Color(.055f,.046f,.06f), gold = new Color(.82f,.63f,.31f), ivory = new Color(.95f,.91f,.82f), muted = new Color(.64f,.59f,.54f), red = new Color(.69f,.17f,.21f);
         Texture2D pixel;
         Font theatreFont;
@@ -18,7 +18,7 @@ namespace Abyss
         {
             theatreFont = Resources.Load<Font>("Fonts/TheatreSerif");
             pixel = new Texture2D(1,1); pixel.SetPixel(0,0,Color.white); pixel.Apply();
-            foreach (string key in new[] { "menu", "warehouse", "lobby", "opera", "circus", "attic", "workshop", "ice", "return", "office", "mask", "oracle", "door", "monument", "grain" })
+            foreach (string key in new[] { "menu", "warehouse", "lobby", "opera", "circus", "attic", "workshop", "ice", "return", "office", "mask", "oracle", "door", "monument", "grain", "bloom", "shade", "menuShade", "masthead", "choice", "flourish", "bossFrame", "blood", "boards", "ledge", "sweep", "flare", "vial", "cartridge", "portal", "danger", "fortune", "ticket", "desk" })
                 art[key] = Resources.Load<Texture2D>("Art/" + key);
             for (int i = 0; i < 6; i++) art["hero" + i] = Resources.Load<Texture2D>("Art/hero" + i);
             for (int i = 0; i < 8; i++) for (int f = 0; f < 3; f++) art["boss" + i + "_" + f] = Resources.Load<Texture2D>("Art/boss" + i + "_" + f);
@@ -32,11 +32,17 @@ namespace Abyss
         void Styles()
         {
             if (titleStyle != null) return;
-            titleStyle = Style(37, ivory, TextAnchor.MiddleCenter, true); bigStyle = Style(58, ivory, TextAnchor.MiddleLeft, true);
+            titleStyle = Style(37, ivory, TextAnchor.MiddleCenter, true);
+            areaStyle = Style(22, ivory, TextAnchor.MiddleCenter);
+            captionStyle = Style(16, new Color(.96f,.86f,.69f), TextAnchor.MiddleCenter);
+            bossStyle = Style(23, ivory, TextAnchor.MiddleCenter);
+            menuStyle = Style(22, ivory, TextAnchor.MiddleCenter);
+            if (theatreFont != null) areaStyle.font = bossStyle.font = menuStyle.font = theatreFont;
             smallStyle = Style(16, muted, TextAnchor.MiddleLeft); bodyStyle = Style(20, ivory, TextAnchor.MiddleLeft);
             centerStyle = Style(20, ivory, TextAnchor.MiddleCenter);
-            buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 19, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            if (theatreFont != null) buttonStyle.font = theatreFont; buttonStyle.normal.textColor = ivory; buttonStyle.hover.textColor = gold; buttonStyle.active.textColor = gold;
+            buttonStyle = new GUIStyle(menuStyle) { fontSize = 17 };
+            buttonStyle.hover.textColor = gold;
+            buttonStyle.active.textColor = gold;
         }
         void Box(float x,float y,float w,float h, Color c)
         {
@@ -98,53 +104,101 @@ namespace Abyss
             }
             GUI.matrix = previous;
         }
+        void Glow(float x, float y, float width, float height, Color color)
+        {
+            Picture("bloom", x-width*.5f, y-height*.5f, width, height, color);
+        }
+
+        void Shadow(float x, float y, float width)
+        {
+            Glow(x,y,width,24,new Color(.025f,.012f,.04f,.93f));
+        }
+
+        void Caption(string value, float x, float y, float width, GUIStyle style)
+        {
+            Color tint = GUI.color;
+            GUI.color = Color.black;
+            Label(value,x+1,y+2,width,34,style);
+            GUI.color = tint;
+            Label(value,x,y,width,34,style);
+        }
+
+        bool MenuItem(string value, float y, bool enabled = true)
+        {
+            Rect bounds = new Rect(97,y,354,54);
+            bool hover = enabled && bounds.Contains(Event.current.mousePosition);
+            if (hover) Picture("choice",bounds.x,bounds.y,bounds.width,bounds.height);
+            Color tint = GUI.color;
+            if (!enabled) GUI.color = new Color(1,1,1,.43f);
+            Caption(value,97,y+10,354,menuStyle);
+            GUI.color = tint;
+            return enabled && GUI.Button(bounds,GUIContent.none,GUIStyle.none);
+        }
+
         void DrawMenu()
         {
             Picture("menu",0,0,1280,720);
-            Box(0,0,515,720,new Color(.04f,.025f,.04f,.66f));
-            for (int i = 0; i < 100; i++)
+            for (int i=0;i<100;i++)
             {
-                float x = (i*127.13f + time*36) % 1300, y = (i*93.7f + time*(440+i%6*40)) % 740;
-                Line(x,y,x-15,y+31,1,new Color(.56f,.64f,.76f,.21f));
+                float x=Mathf.Repeat(i*127.13f-time*50,1300);
+                float y=(i*93.7f+time*(440+i%6*40))%740;
+                Line(x,y,x-5,y+21,1,new Color(.73f,.83f,1,.17f));
             }
-            if (Mathf.Repeat(time,12) < .15f) Box(0,0,1280,720,new Color(.6f,.7f,.9f,.18f));
-            Label("Т Е А Т Р   З А Б Ы Т Ы Х   К У К О Л",65,52,440,32,smallStyle);
-            Label("PUPPETEER\nOF THE ABYSS",60,109,510,146,bigStyle);
-            Box(65,273,380,2,gold); Label("КУКЛОВОД БЕЗДНЫ",65,282,430,44,bodyStyle);
-            if (mode == ScreenMode.Menu)
+            if (Mathf.Repeat(time,12)<.15f) Box(0,0,1280,720,new Color(.6f,.7f,.9f,.16f));
+            Picture("menuShade",0,0,1280,720);
+            Picture("masthead",24,72,500,225);
+            if (mode!=ScreenMode.Menu) return;
+            if (MenuItem(confirmNew ? "Начать заново?" : "Новая игра",338))
             {
-                if (Button("НОВАЯ ИГРА",65,348,335,53)) { if (SaveStore.Exists && !confirmNew) { confirmNew=true; Say("Нажмите ещё раз для начала новой игры.",5); } else { confirmNew=false; Begin(false); } }
-                if (Button("ПРОДОЛЖИТЬ",65,413,335,53,SaveStore.Exists)) Begin(true);
-                if (Button("НАСТРОЙКИ",65,478,335,53)) { mode=ScreenMode.Settings; settingsReturn=ScreenMode.Menu; }
-                if (Button("ВЫХОД",65,543,335,53)) Application.Quit();
+                if (SaveStore.Exists && !confirmNew)
+                {
+                    confirmNew=true;
+                    Say("Нажмите ещё раз для начала новой игры.",5);
+                }
+                else
+                {
+                    confirmNew=false;
+                    Begin(false);
+                }
             }
-            Label("А К Т   I   •   Б Е З Д У Ш Н Ы Й",65,661,430,26,smallStyle);
+            if (MenuItem("Продолжить",396,SaveStore.Exists)) Begin(true);
+            if (MenuItem("Настройки",454))
+            {
+                mode=ScreenMode.Settings;
+                settingsReturn=ScreenMode.Menu;
+            }
+            if (MenuItem("Выход",512)) Application.Quit();
+            Picture("flourish",155,587,238,26);
         }
+
         bool confirmNew;
         void DrawWorld()
         {
             offset = cameraX + (screenShake && shake > 0 ? Mathf.Sin(time*82)*shake : 0);
             string theme = room.theme;
-            Picture(theme,0,0,1280,720);
-            Box(0,0,1280,570,new Color(.015f,.01f,.035f,.14f));
-            for (int i=0;i<12;i++)
+            float span = Mathf.Max(0, room.width-1280);
+            float drift = span > 0 && trialType < 0 ? 160*cameraX/span : 0;
+            float depth = span > 0 && trialType < 0 ? 160 : 0;
+            Picture(theme,-drift,0,1280+depth,680);
+            Box(0,0,1280,570,new Color(.035f,.023f,.09f,theme=="ice" ? .21f : .10f));
+            Picture("boards",0,564,1280,156,theme=="ice"?new Color(.72f,.87f,1,.63f):Color.white);
+            Picture("shade",0,0,1280,720);
+            for (int i=0;i<34;i++)
             {
-                float a = i*225 - cameraX*.32f%225;
-                Box(a,0,9,570,new Color(.02f,.015f,.025f,.19f));
-                Box(a+10,0,2,570,new Color(.73f,.49f,.24f,.13f));
+                float x=Mathf.Repeat(107*i+Mathf.Sin(time*.33f+i)*18-cameraX*.52f,1280);
+                float y=558-Mathf.Repeat(i*63.1f+time*(6+i%7),536);
+                float size=3+i%5;
+                float opacity=.42f+.34f*Mathf.Sin(time*1.6f+i);
+                Picture("flare",x,y,size,size,new Color(1,.86f,.59f,opacity));
             }
-            Box(0,570,1280,150,new Color(.09f,.065f,.075f));
-            Box(0,566,1280,5,gold*.68f);
-            for(int i=0;i<23;i++)
+            if (theme=="attic")
             {
-                float xx=i*86-cameraX%86;
-                Line(xx,573,xx-50,720,2,new Color(.26f,.16f,.14f));
+                Box(0,0,1280,570,new Color(.016f,.013f,.05f,.24f));
+                Glow(X(px),py-68,493,415,new Color(1,.74f,.38f,.37f));
             }
-            Box(0,595,1280,5,new Color(.37f,.12f,.15f)); Box(0,608,1280,2,gold*.6f);
-            foreach(Rect p in platforms)
-            {
-                Box(X(p.x),p.y,p.width,p.height,new Color(.25f,.17f,.16f)); Box(X(p.x),p.y,p.width,3,gold); Box(X(p.x+5),p.y+7,p.width-10,2,new Color(.12f,.08f,.08f));
-            }
+            foreach (Rect p in platforms)
+                Picture("ledge",X(p.x)-2,p.y-2,p.width+4,32);
+
             if (trialType >= 0)
             {
                 Label("ТАЙНАЯ КОМНАТА · ИСПЫТАНИЕ",0,80,1280,55,titleStyle);
@@ -154,50 +208,67 @@ namespace Abyss
             }
             else
             {
-                if (room.rest) DrawOracle(IsHub?511:125);
-                if (room.note!=""&&!progress.lore[roomId]) { Box(X(277),526,26,21,ivory); Line(X(280),533,X(299),533,2,ink); Line(X(280),540,X(296),540,2,ink); Label("E · записка",X(225),484,130,34,centerStyle); }
+                if (room.rest && !bossStarted) DrawOracle(IsHub?511:125);
+                if (room.note!="" && !progress.lore[roomId])
+                {
+                    Glow(X(290),538,70,78,new Color(1,.75f,.36f,.61f));
+                    Picture("ticket",X(275),523,30,34);
+                    if (Mathf.Abs(px-290)<85) Caption("Записка · E",X(226),480,128,captionStyle);
+                }
                 if (room.trial>=0&&!progress.trials[roomId]) DrawGate(room.width-380,"Тайный проход",true);
                 if (IsHub)
                 {
                     int[] gx={105,330,690,875,1110}; string[] names={"Опера","Цирк","Мастерская","Дворец","Кукловод"};
                     for(int i=0;i<5;i++) DrawGate(gx[i],names[i],progress.installed>=i&&(i!=2||progress.defeated[4]));
-                    Picture("boss0_0",X(170),440,82,132,new Color(.82f,1,1)); Label("Кристиан · E",X(147),397,135,32,centerStyle);
-                    Picture("monument",X(390),449,80,121); Label("Реликвии · E",X(363),413,135,32,centerStyle);
+                    Picture("boss0_0",X(170),440,82,132,new Color(.82f,1,1)); if (Mathf.Abs(px-210)<75) Caption("Кристиан · E",X(135),392,150,captionStyle);
+                    Picture("monument",X(390),449,80,121); if (Mathf.Abs(px-430)<70) Caption("Реликвии · E",X(355),404,150,captionStyle);
                     DrawGate(590,"Подсобные",progress.installed>=2);
                 }
-                else if(room.next>=0) DrawGate(room.width-70,"Далее · E",!Locked);
+                else if(room.next>=0 && !bossStarted) DrawGate(room.width-70,"Далее · E",!Locked);
             }
             foreach(Drop d in drops)
             {
                 float y=d.y-18+Mathf.Sin(d.phase*4)*6;
-                Box(X(d.x)-7,y-7,14,14,d.relic>=0?gold:new Color(.63f,.88f,.95f));
-                Label(d.relic>=0?"◆":"✦",X(d.x)-22,y-25,44,42,centerStyle);
+                Color light = d.relic>=0 ? gold : new Color(.48f,.9f,1);
+                Glow(X(d.x),y,62,62,light);
+                Picture("flare",X(d.x)-12,y-12,24,24,ivory);
             }
             if (Boss != null && bossStarted && Boss.state==EnemyState.Windup) DrawWarning(Boss);
             foreach(Enemy e in enemies) if(e.Alive || cinematicOutro&&e.boss>=0&&cinema>0) DrawEnemy(e);
             foreach(Shot s in shots)
             {
                 Color c=s.friendly?gold:s.web?ivory:s.balloon?new Color(.8f,.3f,.45f):new Color(.9f,.35f,.26f);
-                if(s.balloon) { Box(X(s.x)-s.radius,s.y-s.radius,s.radius*2,s.radius*2,c); Line(X(s.x),s.y+10,X(s.x)+7,s.y+45,2,ivory); }
+                Glow(X(s.x),s.y,s.radius*7,s.radius*5,c);
+                if(s.balloon) { Picture("bloom",X(s.x)-s.radius,s.y-s.radius,s.radius*2,s.radius*2,ivory); Line(X(s.x),s.y+10,X(s.x)+7,s.y+45,2,ivory); }
                 else { Box(X(s.x)-s.radius*2,s.y-s.radius*.4f,s.radius*4,s.radius*.8f,c); Box(X(s.x)-s.radius*.5f,s.y-s.radius*.25f,s.radius,4,ivory); }
             }
             DrawHero();
-            foreach(Spark s in sparks) { Color c=s.color; c.a=s.life/s.max; Box(X(s.x),s.y,3+s.life*5,3+s.life*5,c); }
+            foreach(Spark s in sparks) { Color c=s.color; c.a=s.life/s.max; Picture("flare",X(s.x),s.y,6+s.life*12,6+s.life*12,c); }
             if(cage>0) { Box(X(285),205,560,365,new Color(.9f,.95f,1,.07f)); Line(X(285),205,X(845),205,3,ivory); Line(X(285),205,X(285),570,3,ivory); Line(X(845),205,X(845),570,3,ivory); Label("Невидимая клетка — только уклонение",X(285),168,560,36,centerStyle); }
-            if(theme=="attic") { Box(0,0,1280,570,new Color(0,0,.035f,.35f)); for(int i=0;i<7;i++) Line(i*225-cameraX*.19f,0,X(px),py-78,1,new Color(.8f,.8f,.76f,.07f)); }
             Picture("grain",0,0,1280,720,new Color(1,1,1,.13f));
             Box(0,0,1280,12,new Color(0,0,0,.5f)); Box(0,708,1280,12,new Color(0,0,0,.5f));
         }
         void DrawGate(float x,string name,bool unlocked)
         {
-            Picture("door",X(x)-51,402,102,168,unlocked?Color.white:new Color(.42f,.36f,.37f));
-            Label(name,X(x)-95,368,190,36,centerStyle);
-            if(Mathf.Abs(px-x)<72) Label(unlocked?"[E]":"ЗАПЕРТО",X(x)-54,533,108,30,centerStyle);
+            float sx = X(x);
+            float width = IsHub && x==590 ? 74 : 102;
+            if (unlocked) Glow(sx,485,188,270,new Color(1,.68f,.27f,.43f));
+            Picture("portal",sx-width*.5f,402,width,168,unlocked?Color.white:new Color(.62f,.60f,.66f));
+            if (IsHub && x==590 && Mathf.Abs(px-x)>55) return;
+            bool near = Mathf.Abs(px-x)<54;
+            string prompt = near && !unlocked ? "Заперто" : name;
+            if (near && unlocked && !name.Contains("E")) prompt += " · E";
+            float labelX = Mathf.Clamp(sx,76,1204);
+            if (sx>-45 && sx<1325) Caption(prompt,labelX-76,near?340:362,152,captionStyle);
         }
+
         void DrawOracle(float x)
         {
-            Picture("oracle",X(x)-53,410,106,160,restTimer>0?new Color(1,1,.65f):Color.white);
-            Label("Автомат · E",X(x)-90,375,180,35,centerStyle);
+            float pulse=.23f+.08f*Mathf.Sin(time*3);
+            Glow(X(x),501,155,205,new Color(.56f,1,.91f,pulse));
+            Picture("fortune",X(x)-45,424,90,149,restTimer>0?new Color(1,1,.65f):Color.white);
+            Glow(X(x),509,60,55,new Color(.4f,1,.93f,pulse+.15f));
+            if (Mathf.Abs(px-x)<65) Caption("Автомат · E",X(x)-80,385,160,captionStyle);
         }
         void DrawEnemy(Enemy e)
         {
@@ -213,19 +284,22 @@ namespace Abyss
             float sway=e.state==EnemyState.Chase?Mathf.Sin(time*12+e.x)*3:Mathf.Sin(time*3+e.x)*2;
             float h=e.height+16,w=e.width*1.65f;
             float feetY = e.boss == 7 ? 570 : e.y;
-            Picture(key,X(e.x)-w*.5f,feetY-h+sway,w,h,c,e.face>0);
-            if (e.boss == 7)
+            Shadow(X(e.x),feetY-3,w*.92f);
+            Glow(X(e.x),feetY-h*.48f,w*1.32f,h*1.32f,new Color(.045f,.017f,.075f,.57f));
+            if (e.boss>=0 && e.boss!=3 && e.boss!=7)
             {
-                Box(X(688),330,490,24,new Color(.22f,.13f,.13f));
-                Box(X(688),330,490,3,gold);
-                Box(X(699),354,468,216,new Color(.20f,.065f,.10f));
-                Box(X(711),362,444,2,gold*.72f);
-                for (int fold=0;fold<7;fold++)
+                for (int i=-1;i<=1;i++)
                 {
-                    float seam=X(718+fold*65);
-                    Line(seam,365,seam+10,566,3,new Color(.32f,.11f,.15f));
+                    float anchor=X(e.x)+i*w*.22f;
+                    Line(anchor+i*23,0,anchor,feetY-h*(i==0 ? .93f : .62f)+sway,1,new Color(1,.82f,.55f,.49f));
                 }
             }
+            float padding = 10;
+            if (e.boss==3 || e.boss==4) padding = frame==2 ? 12 : 0;
+            if (e.boss==5 || (e.boss<0 && e.style==6)) padding = frame==2 ? 14 : 3;
+            float anchorY = feetY + h*padding/512;
+            Picture(key,X(e.x)-w*.5f,anchorY-h+sway,w,h-sway,c,e.face>0);
+            if (e.boss==7) Picture("desk",X(683),327,500,243);
             if(e.boss<0 && e.hp<e.maxHp) { Box(X(e.x)-28,e.y-e.height-12,56,4,ink); Box(X(e.x)-28,e.y-e.height-12,56*e.hp/e.maxHp,4,red); }
         }
         void DrawWarning(Enemy e)
@@ -234,9 +308,10 @@ namespace Abyss
             if(e.attack==AttackKind.Thread) for(int i=0;i<6;i++) { Box(X(110+i*205)-55,120,110,450,c); Line(X(110+i*205),110,X(110+i*205),570,2,gold); }
             else if(e.attack==AttackKind.Sweep) { Box(0,510,1280,60,c); Label("ПРЫЖОК!",0,470,1280,34,centerStyle); }
             else if(e.attack==AttackKind.Reflect) { Box(X(e.x)-e.width, e.y-e.height, e.width*2,e.height,new Color(.8f,.9f,1,.2f)); Label("ОТРАЖЕНИЕ",X(e.x)-110,e.y-e.height-36,220,30,centerStyle); }
-            else if(e.attack==AttackKind.Palm||e.attack==AttackKind.Slam||e.attack==AttackKind.Fake) Box(X(e.target)-120, e.y-22,240,22,c);
-            else Box(X(e.target)-65,e.y-10,130,10,c);
-            Label(e.attack==AttackKind.Thread?"НАТЯЖЕНИЕ НИТЕЙ":e.attack==AttackKind.Palm?"ЛАДОНЬ":e.attack==AttackKind.Sweep?"ЗАХВАТ":e.attack==AttackKind.Dance?"ТАНЕЦ ВЕТРА":e.attack==AttackKind.Reflect?"ЗЕРКАЛО":"ЗАМАХ",0,121,1280,35,centerStyle);
+            else if(e.attack==AttackKind.Palm||e.attack==AttackKind.Slam||e.attack==AttackKind.Fake) Picture("danger",X(e.target)-120,e.y-35,240,35);
+            else Picture("danger",X(e.target)-65,e.y-22,130,22);
+            Glow(640,138,420,80,new Color(.05f,.015f,.04f,.93f));
+            Caption(e.attack==AttackKind.Thread?"НАТЯЖЕНИЕ НИТЕЙ":e.attack==AttackKind.Palm?"ЛАДОНЬ":e.attack==AttackKind.Sweep?"ЗАХВАТ":e.attack==AttackKind.Dance?"ТАНЕЦ ВЕТРА":e.attack==AttackKind.Reflect?"ЗЕРКАЛО":"ЗАМАХ",0,121,1280,captionStyle);
         }
         void DrawHero()
         {
@@ -244,41 +319,74 @@ namespace Abyss
             if(mode==ScreenMode.Dead) { heroY-=Mathf.Min(230,Mathf.Max(0,deathTime-.45f)*180); Line(X(px)-15,0,X(px)-15,heroY-70,1,ivory); Line(X(px)+15,0,X(px)+15,heroY-60,1,ivory); }
             int f=attackPulse>0?3:healing>0?4:dodge>0?5:!grounded?2:Mathf.Abs(vx)>20?(int)(time*10)%2:0;
             Color c=lastWillGlow>0?new Color(1,.5f,.5f):invuln>0&&Mathf.Repeat(time,.16f)<.07f?new Color(1,1,1,.5f):Color.white;
-            if(shoot>0||charging) Box(X(px+face*34)-8,heroY-60,16,16,gold);
+
             if(dodge>0) for(int i=1;i<4;i++) Picture("hero5",X(px-face*i*22)-46,heroY-100,92,100,new Color(.7f,.6f,.7f,.17f/i),face<0);
-            Picture("hero"+f,X(px)-52,heroY-104,104,104,c,face<0);
-            if(attackPulse>0) { float a=attackPulse/.19f; Line(X(px+face*15),heroY-64,X(px+face*119),heroY-70+30*a,3,new Color(1,.9f,.62f,a)); }
-            if(healing>0) Box(X(px)-5,heroY-78,10,10,new Color(1,.8f,.2f,.9f));
+            Shadow(X(px),heroY-2,99);
+            Glow(X(px),heroY-57,152,156,new Color(.02f,.01f,.06f,.64f));
+            Glow(X(px),heroY-76,116,112,new Color(1,.69f,.25f,.31f));
+            Picture("hero"+f,X(px)-52,heroY-102,104,104,c,face<0);
+            if (attackPulse>0)
+            {
+                float alpha=Mathf.Clamp01(attackPulse/.14f);
+                Picture("sweep",X(px)+(face>0?9:-137),heroY-128,128,112,new Color(1,1,1,alpha),face<0);
+            }
+            if(healing>0 || shoot>0 || charging)
+                Glow(X(px)+(healing>0?0:face*34),heroY-(healing>0?78:54),66,66,new Color(1,.78f,.21f,.85f));
             if(web>0) for(int i=0;i<5;i++) Line(X(px)-25,heroY-i*17,X(px)+25,heroY-70+i*15,2,ivory);
         }
         void DrawHud()
         {
-            Box(18,17,350,141,new Color(.045f,.037f,.055f,.86f)); Box(18,17,350,2,gold);
-            for(int i=0;i<MaxHealth;i++)
+            Glow(105,27,520,230,new Color(.01f,.015f,.04f,.89f));
+            for (int i=0;i<MaxHealth;i++)
             {
-                Color c=i<hp?Color.white:new Color(.19f,.17f,.21f,.9f);
-                Picture("mask",30+i*34,29,30,37,c);
-                if(i==damageMask&&maskBreak>0) { Line(45+i*34,32,38+i*34,58,2,new Color(1,.75f,.2f,maskBreak)); }
+                Color tint=i<hp ? Color.white : new Color(.52f,.45f,.48f,.65f);
+                Picture("mask",24+i*31,18,30,36,tint);
+                if (i==damageMask && maskBreak>0)
+                    Picture("flare",13+i*31,8,54,54,new Color(1,.65f,.2f,maskBreak));
             }
-            for(int i=0;i<MaxAmmo;i++) { Box(33+i*23,73,12,21,i<ammo?gold:new Color(.26f,.23f,.24f)); Box(35+i*23,70,8,5,i<ammo?ivory:muted); }
-            Label("Перезарядка: "+ammoHits+"/3",33,91,235,24,smallStyle);
-            Box(32,119,230,9,new Color(.2f,.17f,.2f)); Box(32,119,230*stamina/MaxStamina,9,new Color(.54f,.74f,.58f)); Label("Лечение [Q]  "+heals+"/"+MaxHeals,33,132,260,23,smallStyle);
-            Label(room.name,382,16,530,38,centerStyle);
-            Box(1030,17,231,82,new Color(.045f,.037f,.055f,.86f));
-            Label("Души  "+progress.souls+"  ✦",1052,22,190,31,bodyStyle);
-            Label("Потерянные  "+progress.lostSouls,1052,55,190,29,smallStyle);
-            if(saveFlash>0) Label("Сохранено",1070,103,175,25,smallStyle);
+            float length=Mathf.Max(155,MaxHealth*31);
+            Box(26,60,length,5,ink);
+            Box(26,61,length*Mathf.Clamp01(stamina/MaxStamina),3,new Color(.48f,.87f,.77f));
+            for (int i=0;i<MaxAmmo;i++)
+                Picture("cartridge",26+i*16,73,15,25,i<ammo ? Color.white : new Color(.47f,.4f,.42f));
+            for (int i=0;i<3;i++)
+                Picture("flare",29+i*12,99,9,9,i<ammoHits ? gold : new Color(.55f,.5f,.5f,.7f));
+            float vialX=42+MaxAmmo*16;
+            Picture("vial",vialX,69,26,30);
+            Caption(heals+"/"+MaxHeals+"  Q",vialX+25,68,76,captionStyle);
+            Glow(640,28,535,102,new Color(.015f,.01f,.03f,.71f));
+            Caption(room.name,357,16,566,areaStyle);
+            Picture("flourish",513,46,254,26);
+            Glow(1202,23,386,183,new Color(.01f,.015f,.04f,.92f));
+            Picture("flare",1071,22,22,22,gold);
+            Caption("Души   "+progress.souls,1097,16,151,areaStyle);
+            Caption("Потерянные   "+progress.lostSouls,1063,47,197,captionStyle);
+            if (saveFlash>0) Caption("Сохранено",1063,83,197,captionStyle);
             Enemy boss=Boss;
-            if(boss!=null&&bossStarted)
+            if (boss!=null && bossStarted)
             {
-                Box(234,628,812,73,new Color(.04f,.035f,.045f,.91f)); Label(TheatreData.Bosses[boss.boss],244,627,792,32,centerStyle);
-                Box(257,663,766,19,new Color(.24f,.15f,.17f)); Box(257,663,766*Mathf.Clamp01(boss.hp/boss.maxHp),19,red);
-                Box(257,687,766,5,new Color(.26f,.24f,.22f)); Box(257,687,766*Mathf.Clamp01(boss.balance/balance.bossStagger),5,gold);
+                Caption(TheatreData.Bosses[boss.boss],227,614,826,bossStyle);
+                Picture("bossFrame",220,645,840,60);
+                float life=Mathf.Clamp01(boss.hp/boss.maxHp);
+                if (life>0) Picture("blood",273,666,734*life,14);
+                Box(273,684,734*Mathf.Clamp01(boss.balance/balance.bossStagger),4,gold);
             }
-            else if(showHints) Label("A/D — движение    W/Пробел — прыжок    Shift — уклонение    ЛКМ/ПКМ — атаки    Q — лечение    E — действие    M — карта    J — журнал",18,676,1244,28,smallStyle);
-            if(roomId==0 && showHints && !progress.defeated[0]) Label("Три ближних попадания возвращают один патрон. Уклонение даёт неуязвимость.",340,66,600,51,centerStyle);
-            if(messageTimer>0 && cinema<=0) { Box(268,175,744,63,new Color(.04f,.035f,.055f,.89f)); Box(268,175,744,2,gold); Label(message,280,179,720,55,centerStyle); }
+            else if (showHints)
+            {
+                string hint = roomId==0 && !progress.defeated[0]
+                    ? "A / D   Ходьба       Пробел   Прыжок       Shift   Уклонение       ЛКМ / ПКМ   Атаки       Q   Лечение       E   Действие"
+                    : "E   Действие          M   Карта          J   Журнал          Esc   Пауза";
+                Caption(hint,10,658,1260,captionStyle);
+                if (roomId==0 && !progress.defeated[0])
+                    Caption("Три попадания рапирой возвращают патрон. Во время уклонения вы неуязвимы.",10,622,1260,captionStyle);
+            }
+            if (messageTimer>0 && cinema<=0 && message!=room.name)
+            {
+                Glow(640,157,1130,176,new Color(.013f,.01f,.03f,.98f));
+                Label(message,228,117,824,80,centerStyle);
+            }
         }
+
         void DrawCinema()
         {
             Box(0,0,1280,96,Color.black); Box(0,568,1280,152,Color.black);
